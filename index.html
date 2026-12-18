@@ -94,7 +94,7 @@ function personal(){
 }
 
 let session=null, adminBusy=false, adminMessage='', adminError=false, auditRows=[], auditError='', auditLoading=false, auditOffset=0, auditMore=false;
-let directoryKind='group', directoryId='';
+let directoryKind='group', directoryId='', rtTeamId='', rtPlayerId='';
 const kindLabels={group:'グループ',team:'チーム',player:'選手'};
 const auditLabels={groups:'グループ',teams:'チーム',players:'選手',matches:'試合',player_results:'個人成績',team_members:'チーム権限',kdl_format:'試合形式',kdl_games:'ゲーム結果'};
 const operationLabels={INSERT:'追加',UPDATE:'変更',DELETE:'削除'};
@@ -103,7 +103,7 @@ const hasAdmin=()=>activeSession()&&session.role==='admin';
 const hasTeam=()=>activeSession()&&session.role==='team';
 let teamPlayerId='';
 function clearAdmin(){
- session=null;data.kdl_games=data.kdl_games.filter(g=>data.matches.some(m=>same(m.id,g.match_id)&&finalized(m)));matchId='';gameId='';formatDraft=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';
+ session=null;data.kdl_games=data.kdl_games.filter(g=>data.matches.some(m=>same(m.id,g.match_id)&&finalized(m)));matchId='';gameId='';formatDraft=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';rtTeamId='';rtPlayerId='';
 }
 function setAdminMessage(message,isError=false){adminMessage=message;adminError=isError;}
 function statusHTML(){return adminMessage?'<p role="status" class="admin-msg '+(adminError?'admin-error':'')+'">'+esc(adminMessage)+'</p>':'';}
@@ -206,23 +206,35 @@ async function signOut(){
 }
 
 
-function registeredRtHTML(){
- const btn=adminBusy?'disabled':'';
- return '<div class="panel"><h2>登録レーティング（シーズン固定）</h2>'+empty('管理者のみ変更できます。変更理由と管理者パスワードが必要です。')+
- '<form id="registered-rt-form" class="admin-form"><label for="rt-player">対象選手</label><select id="rt-player" name="player" required>'+option('','選択してください','')+data.players.map(p=>option(p.id,p.name+' / '+(team(p.team_id)?.name||'未所属')+' / 現在 '+rtText(rtValue(p.registered_rt)),'')).join('')+'</select><label for="registered-rt">登録Rt</label><input id="registered-rt" name="rt" type="number" min="0" max="9999" step="any" required inputmode="decimal"><label for="rt-reason">変更理由（必須）</label><textarea id="rt-reason" name="reason" maxlength="500" required rows="2"></textarea><label for="rt-password">管理者パスワード</label><input id="rt-password" type="password" name="password" autocomplete="current-password" required><button class="primary" type="submit" '+btn+'>登録Rtを保存</button></form></div>';
+function registeredRtPlayers(){
+ return rtTeamId&&team(rtTeamId)?data.players.filter(p=>same(p.team_id,rtTeamId)):[];
 }
+function registeredRtHTML(){
+ const btn=adminBusy?'disabled':'',players=registeredRtPlayers(),p=players.find(x=>same(x.id,rtPlayerId));
+ const teamSelected=!!rtTeamId&&!!team(rtTeamId),locked=adminBusy||!p?'disabled':'';
+ const playerPlaceholder=!teamSelected?'先にチームを選択してください':players.length?'選択してください':'所属選手がいません';
+ return '<div class="panel"><h2>登録レーティング（シーズン固定）</h2>'+empty('管理者のみ変更できます。変更理由を入力してください。')+
+ '<form id="registered-rt-form" class="admin-form">'+
+ '<label for="rt-team">チーム</label><select id="rt-team" name="team" required '+btn+'>'+option('','選択してください',rtTeamId)+data.teams.map(t=>option(t.id,t.name+' / '+(data.groups.find(g=>same(g.id,t.group_id))?.name||'未所属'),rtTeamId)).join('')+'</select>'+
+ '<label for="rt-player">対象選手</label><select id="rt-player" name="player" required '+(adminBusy||!teamSelected||!players.length?'disabled':'')+'>'+option('',playerPlaceholder,rtPlayerId)+players.map(x=>option(x.id,x.name,rtPlayerId)).join('')+'</select>'+
+ '<label for="registered-rt">登録Rt</label><input id="registered-rt" name="rt" type="number" min="0" max="9999" step="any" required inputmode="decimal" value="'+esc(p?.registered_rt??'')+'" '+locked+'>'+
+ '<label for="rt-reason">変更理由（必須）</label><textarea id="rt-reason" name="reason" maxlength="500" required rows="2" placeholder="例：シーズン開始時登録、登録Rt修正" '+locked+'></textarea>'+
+ '<button class="primary" type="submit" '+locked+'>'+(p?.registered_rt!=null?'変更を保存':'登録Rtを保存')+'</button></form></div>';
+}
+document.addEventListener('change',e=>{
+ if(adminBusy||!hasAdmin())return;
+ if(e.target.id==='rt-team'){rtTeamId=e.target.value;rtPlayerId='';setAdminMessage('');render();}
+ else if(e.target.id==='rt-player'){rtPlayerId=e.target.value;setAdminMessage('');render();}
+});
 async function saveRegisteredRt(form){
  if(adminBusy||!hasAdmin())return;
- const original=session,d=new FormData(form),player=d.get('player'),rt=rtValue(d.get('rt')),reason=String(d.get('reason')||'').trim(),password=String(d.get('password')||'');
- if(!player||rt==null||!reason||!password)return;
- adminBusy=true;form.querySelector('[name=password]').value='';form.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
+ const d=new FormData(form),player=d.get('player'),rt=rtValue(d.get('rt')),reason=String(d.get('reason')||'').trim(),token=session.token;
+ if(!player||!same(d.get('team'),rtTeamId)||!same(player,rtPlayerId)||!registeredRtPlayers().some(p=>same(p.id,player))||rt==null||!reason)return;
+ adminBusy=true;form.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
  try{
-  const auth=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:original.email,password}});
-  if(!auth?.access_token||!auth.user?.id||auth.user.id!==original.userId||session!==original||await rpc('kdl_is_admin',{},auth.access_token)!==true)throw new Error('管理者本人の認証を確認できません。');
-  session={...original,token:auth.access_token,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
-  await rpc('kdl_set_registered_rt',{p_player:player,p_rt:rt,p_reason:reason},session.token);
-  setAdminMessage('登録Rtを保存しました。');await load();await getAudit();
- }catch(e){setAdminMessage('登録Rtを保存できませんでした：'+e.message,true);}
+  await rpc('kdl_set_registered_rt',{p_player:player,p_rt:rt,p_reason:reason},token);
+  rtPlayerId='';setAdminMessage('登録Rtを保存しました。');await load();await getAudit();
+ }catch(e){if(e.status===401||e.status===403)clearAdmin();setAdminMessage('登録Rtを保存できませんでした：'+e.message,true);}
  finally{adminBusy=false;render();}
 }
 document.addEventListener('submit',e=>{if(e.target.id==='registered-rt-form'){e.preventDefault();saveRegisteredRt(e.target);}});

@@ -370,7 +370,7 @@ function lineupHTML(m,g,side,editable){
   html+='<label>選手 '+(i+1)+'</label><div class="lineup-row"><select name="player" aria-label="選手 '+(i+1)+'">'+option('','選択してください',r.player_id??'')+players.map(p=>option(p.id,p.name,r.player_id??'')).join('')+'</select>'+
   (statOn(g)?'<input aria-label="'+slabel+' '+(i+1)+'" name="rt" type="number" min="0" max="9999" step="any" inputmode="decimal" placeholder="'+slabel+'" value="'+esc(r.rt??'')+'">':'')+'</div>'+appearanceHTML(m,g,side,r.player_id);
  }
- if(m.status==='in_progress')html+='<label>勝利チーム</label><select name="winner">'+option('','未入力',g.winner??'')+option('home',team(m.home_team_id)?.name||'HOME',g.winner)+option('away',team(m.away_team_id)?.name||'AWAY',g.winner)+'</select>';
+ if(m.status==='in_progress')html+='<label>勝利チーム</label><select name="winner">'+(g.winner?option('clear','未入力に戻す',g.winner):option('','未入力',''))+option('home',team(m.home_team_id)?.name||'HOME',g.winner)+option('away',team(m.away_team_id)?.name||'AWAY',g.winner)+'</select>';
  return html+'<button type="submit" class="primary">'+(hasAdmin()?'入力を保存':'自チーム入力を保存')+'</button></form></div>';
 }
 function matchPlayerStats(m,side){
@@ -431,8 +431,8 @@ function matchDetailHTML(m){
  (m.status==='confirmed'&&hasAdmin()?'<form id="match-reopen" class="admin-form"><label>確定解除の理由</label><input name="reason" required maxlength="500"><button type="submit">管理者：確定を解除</button></form>':'')+'</div>'+matchStatsPanel(m)+
  '<div class="panel"><h2>ゲーム一覧</h2>'+gameLegendHTML(gamePerspective(m))+'<div class="game-grid">'+rows.map(x=>gameTileHTML(m,x,same(x.id,g.id),gamePerspective(m))).join('')+'</div></div>'+
  '<div class="panel"><h2>GAME '+g.position+' · '+esc(kindNames[g.kind])+' '+esc(g.game)+'</h2>'+empty(statOn(g)?'レーティング（Rt）':'スタッツ反映なし')+
- (lineupEditing?empty('選手・数値は各チームの入力を保存ボタンで保存してください。下の勝利ボタンだけでは選手やスタッツは保存されません。'):'')+lineupHTML(m,g,'home',canHome)+lineupHTML(m,g,'away',canAway)+
- (editing?'<div class="admin-form"><label>現在の勝利チーム：'+(g.winner?name(g.winner==='home'?m.home_team_id:m.away_team_id):'未入力')+'</label><button type="button" data-win="home">'+name(m.home_team_id)+' 勝利</button><button type="button" data-win="away">'+name(m.away_team_id)+' 勝利</button><button type="button" data-win="">勝者を未入力に戻す</button></div>':'')+
+ (lineupEditing?empty('選手・Rt・勝利チームは入力を保存ボタンでまとめて保存できます。'):'')+lineupHTML(m,g,'home',canHome)+lineupHTML(m,g,'away',canAway)+
+ (m.status!=='scheduled'?'<div class="saved-lineup"><b>保存済みの勝利チーム：'+(g.winner?name(g.winner==='home'?m.home_team_id:m.away_team_id):'未入力')+'</b></div>':'')+
  '<div class="admin-bar"><button data-game="'+esc(rows[Math.max(0,rows.indexOf(g)-1)].id)+'" '+(rows.indexOf(g)===0?'disabled':'')+'>前のゲーム</button><button data-game="'+esc(rows[Math.min(rows.length-1,rows.indexOf(g)+1)].id)+'" '+(rows.indexOf(g)===rows.length-1?'disabled':'')+'>次のゲーム</button></div></div>'+
  '<div class="panel"><h2>結果承認</h2><p>'+name(m.home_team_id)+'：'+(m.kdl_home_approved?'承認済み':'未承認')+'</p><p>'+name(m.away_team_id)+'：'+(m.kdl_away_approved?'承認済み':'未承認')+'</p>'+
  (editing&&ownMatch(m)?'<button type="button" id="match-approve" class="primary" '+((same(session.teamId,m.home_team_id)?m.kdl_home_approved:m.kdl_away_approved)?'disabled':'')+'>全入力を確認して承認</button>'+empty('入力変更時は両チームの承認を解除します。両チームの承認後に順位へ反映します。'):'')+'</div>';
@@ -491,7 +491,6 @@ document.addEventListener('click',e=>{
  else if(b.id==='match-close'){matchId='';gameId='';render();}
  else if(b.dataset.game){gameId=b.dataset.game;matchNotice='';render();}
  else if(b.id==='match-start'){matchAction('start',{reason:'試合開始'});}
- else if(b.dataset.win!==undefined){matchAction('winner',{winner:b.dataset.win||null,reason:'勝敗入力'});}
  else if(b.id==='match-approve'){if(confirm('全ゲームの結果を確認しましたか？'))matchAction('approve',{reason:'試合結果承認'});}
  else if(b.id==='format-add'||b.dataset.formatRemove!==undefined||b.dataset.formatMove!==undefined){
   const reason=document.querySelector('#format-save [name=reason]')?.value||'';

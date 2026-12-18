@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#192b42;font:15px system-ui,sans-serif}header{text-align:center;background:white;padding:24px}h1{font:bold 38px Georgia;letter-spacing:6px;margin:0}header b{font-size:40px;color:#ad904b}small{color:#687587}nav{display:flex;justify-content:center;overflow:auto;background:white;border-bottom:1px solid #ddd;position:sticky;top:0}button,input,select{font:inherit;padding:10px;border:1px solid #d8dde4;border-radius:6px;background:white;color:inherit}button{cursor:pointer}nav button{white-space:nowrap;border:0;border-radius:0}button.active,.primary{background:#192b42;color:white}main{max-width:900px;margin:auto;padding:16px}.panel{background:white;border:1px solid #e1e5eb;border-radius:12px;padding:18px;margin:12px 0}.hero{border-left:4px solid #ad904b}h2{font-size:20px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 5px;border-bottom:1px solid #eee}th{background:#f1f3f6}.stats{display:flex;gap:10px}.stats div{flex:1;text-align:center}.stats strong{display:block;font-size:26px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{flex:1;white-space:nowrap}label{display:block;margin:12px 0 5px}select{max-width:100%}footer{text-align:center;padding:24px;color:#687587}.note{font-size:12px;color:#687587}.match{display:flex;justify-content:space-between;align-items:center;gap:8px}button:disabled{opacity:.5;cursor:default}@media(max-width:500px){nav{justify-content:flex-start}td,th{font-size:12px}h1{font-size:32px}.stats .panel{padding:12px 5px}}
 
 .admin-form{display:grid;gap:8px}.admin-form label{margin:6px 0 0;font-weight:600}.admin-form input,.admin-form select,.admin-form textarea{width:100%;min-width:0}.admin-form textarea{font:inherit;padding:10px;border:1px solid #d8dde4;border-radius:6px;resize:vertical;color:inherit}.admin-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.admin-msg{border-left:4px solid #ad904b;background:#f6f3e9;padding:10px;overflow-wrap:anywhere}.admin-error{border-color:#aa3737;background:#fff0f0;color:#8c2929}.audit{border-top:1px solid #e1e5eb;padding:12px 0;overflow-wrap:anywhere}.audit pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f5f6f8;padding:10px;border-radius:6px}.audit summary{cursor:pointer}.admin-form button{margin-top:8px}.admin-form [hidden]{display:none!important}nav{z-index:2}button,input,select,textarea{scroll-margin-top:60px}@media(max-width:500px){.admin-form input,.admin-form select,.admin-form textarea{font-size:16px}}
-</style>
+.format-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 36px 36px;gap:4px;align-items:center}.format-row button{padding:6px}.game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.game-grid button{display:grid;gap:4px;overflow-wrap:anywhere;padding:8px 4px}.game-grid button.active small{color:#e4e9ef}.score{display:flex;align-items:center;justify-content:center;gap:24px;font-size:28px}.lineup{border-top:1px solid #e1e5eb;margin:12px 0;padding:12px 0}.lineup-row{display:flex;gap:8px}.lineup-row select{flex:1;min-width:0}.lineup-row input{max-width:100px}.match+button{margin-top:10px}.panel .admin-bar{margin-top:12px}.stat-table{overflow-x:auto}.stat-table table{min-width:470px}</style>
 </head>
 <body>
 <header><b>♛</b><h1>KINGDOM</h1><small>OFFICIAL DARTS LEAGUE</small></header>
@@ -18,7 +18,7 @@ const URL_BASE='https://bmdfgsjxvmagsypvuxmx.supabase.co';
 const KEY='sb_publishable_snrzj-CToq7is73EVNGJPw_9SiOXCxd';
 const pages=['ホーム','対戦日程','順位表','試合開始','個人成績','チーム','管理'];
 const nav=document.querySelector('nav'),main=document.querySelector('main');
-let page='ホーム',group=null,loading=true,error='',data={groups:[],teams:[],matches:[],players:[],player_results:[]};
+let page='ホーム',group=null,loading=true,error='',data={groups:[],teams:[],matches:[],players:[],player_results:[],kdl_format:[],kdl_games:[]};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>String(a)===String(b);
 const team=id=>data.teams.find(t=>same(t.id,id));
@@ -28,10 +28,10 @@ const groupMatches=()=>data.matches.filter(m=>same(m.group_id,group));
 const finalized=m=>m.status==='confirmed'&&Number.isInteger(m.home_score)&&Number.isInteger(m.away_score);
 const tabs=()=>'<div class="tabs">'+data.groups.map(g=>'<button data-group="'+esc(g.id)+'" class="'+(same(g.id,group)?'active':'')+'">'+esc(g.name)+'</button>').join('')+'</div>';
 const empty=s=>'<p class="note">'+esc(s)+'</p>';
-async function read(table,fields){
+async function read(table,fields,token){
  let rows=[],offset=0;
  while(true){
-  const res=await fetch(URL_BASE+'/rest/v1/'+table+'?select='+fields+'&order=id.asc&limit=500&offset='+offset,{headers:{apikey:KEY},cache:'no-store'});
+  const res=await fetch(URL_BASE+'/rest/v1/'+table+'?select='+fields+'&order=id.asc&limit=500&offset='+offset,{headers:{apikey:KEY,...(token?{Authorization:'Bearer '+token}:{})},cache:'no-store'});
   if(!res.ok)throw new Error(table+' / HTTP '+res.status);
   const batch=await res.json();
   if(!Array.isArray(batch))throw new Error(table+' / データ形式エラー');
@@ -43,8 +43,8 @@ async function read(table,fields){
 async function load(){
  loading=true;error='';render();
  try{
-  const fields={groups:'id,name',teams:'id,group_id,name,venue',matches:'id,group_id,home_team_id,away_team_id,match_date,home_score,away_score,status',players:'id,team_id,name',player_results:'id,match_id,player_id,wins,losses'};
-  const pairs=await Promise.all(Object.entries(fields).map(async ([k,v])=>[k,await read(k,v)]));
+  const fields={groups:'id,name',teams:'id,group_id,name,venue',matches:'id,group_id,home_team_id,away_team_id,match_date,home_score,away_score,status,kdl_revision,kdl_home_approved,kdl_away_approved',players:'id,team_id,name',player_results:'id,match_id,player_id,wins,losses',kdl_format:'id,position,kind,game',kdl_games:'id,match_id,position,kind,game,home,away,winner'};
+  const pairs=await Promise.all(Object.entries(fields).map(async ([k,v])=>[k,await read(k,v,k==='kdl_games'&&activeSession()?session.token:undefined)]));
   data=Object.fromEntries(pairs);
   if(!data.groups.some(g=>same(g.id,group)))group=data.groups[0]?.id??null;
  }catch(e){error=e.message;}
@@ -52,13 +52,13 @@ async function load(){
 }
 function standings(){
  return groupTeams().map(t=>{
-  let w=0,l=0,d=0;
+  let w=0,l=0,d=0,legs=0;
   for(const m of groupMatches().filter(finalized)){
    const h=same(m.home_team_id,t.id),a=same(m.away_team_id,t.id);
    if(!h&&!a)continue;
    const x=h?m.home_score:m.away_score,y=h?m.away_score:m.home_score;
-   if(x>y)w++;else if(x<y)l++;else d++;
-  }return {...t,w,l,d,pt:w*3};
+   legs+=x;if(x>y)w++;else if(x<y)l++;else d++;
+  }return {...t,w,l,d,pt:legs+w*2};
  }).sort((a,b)=>b.pt-a.pt||b.w-a.w||a.id-b.id);
 }
 function table(){
@@ -81,22 +81,25 @@ function personal(){
  const ids=new Set(groupMatches().filter(finalized).map(m=>String(m.id)));
  const players=data.players.filter(p=>groupTeams().some(t=>same(t.id,p.team_id))).map(p=>{
   const r=data.player_results.filter(x=>same(x.player_id,p.id)&&ids.has(String(x.match_id)));
-  return {...p,w:r.reduce((s,x)=>s+(x.wins??0),0),l:r.reduce((s,x)=>s+(x.losses??0),0)};
+  const stats={ppd:[],mpr:[]};
+  for(const g of data.kdl_games){if(!ids.has(String(g.match_id))||!statOn(g))continue;for(const x of [...g.home,...g.away])if(same(x.player_id,p.id)&&x.stat!=null)stats[g.game==='CRICKET'?'mpr':'ppd'].push(Number(x.stat));}
+  const avg=a=>a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(2):'—';
+  return {...p,ppd:avg(stats.ppd),mpr:avg(stats.mpr),w:r.reduce((s,x)=>s+(x.wins??0),0),l:r.reduce((s,x)=>s+(x.losses??0),0)};
  }).sort((a,b)=>b.w-a.w||a.id-b.id);
- return players.length?'<table><tr><th>選手</th><th>チーム</th><th>勝</th><th>負</th><th>勝率</th></tr>'+players.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+name(p.team_id)+'</td><td>'+p.w+'</td><td>'+p.l+'</td><td>'+(p.w+p.l?(p.w/(p.w+p.l)*100).toFixed(1)+'%':'—')+'</td></tr>').join('')+'</table>':empty('登録選手はありません。');
+ return players.length?'<div class="stat-table"><table><tr><th>選手</th><th>チーム</th><th>勝</th><th>負</th><th>勝率</th><th>平均PPD</th><th>平均MPR</th></tr>'+players.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+name(p.team_id)+'</td><td>'+p.w+'</td><td>'+p.l+'</td><td>'+(p.w+p.l?(p.w/(p.w+p.l)*100).toFixed(1)+'%':'—')+'</td><td>'+p.ppd+'</td><td>'+p.mpr+'</td></tr>').join('')+'</table></div>':empty('登録選手はありません。');
 }
 
 let session=null, adminBusy=false, adminMessage='', adminError=false, auditRows=[], auditError='', auditLoading=false, auditOffset=0, auditMore=false;
 let directoryKind='group', directoryId='';
 const kindLabels={group:'グループ',team:'チーム',player:'選手'};
-const auditLabels={groups:'グループ',teams:'チーム',players:'選手',matches:'試合',player_results:'個人成績',team_members:'チーム権限'};
+const auditLabels={groups:'グループ',teams:'チーム',players:'選手',matches:'試合',player_results:'個人成績',team_members:'チーム権限',kdl_format:'試合形式',kdl_games:'ゲーム結果'};
 const operationLabels={INSERT:'追加',UPDATE:'変更',DELETE:'削除'};
 const activeSession=()=>!!session&&Date.now()<session.expiresAt;
 const hasAdmin=()=>activeSession()&&session.role==='admin';
 const hasTeam=()=>activeSession()&&session.role==='team';
 let teamPlayerId='';
 function clearAdmin(){
- session=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';
+ session=null;data.kdl_games=data.kdl_games.filter(g=>data.matches.some(m=>same(m.id,g.match_id)&&finalized(m)));matchId='';gameId='';formatDraft=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';
 }
 function setAdminMessage(message,isError=false){adminMessage=message;adminError=isError;}
 function statusHTML(){return adminMessage?'<p role="status" class="admin-msg '+(adminError?'admin-error':'')+'">'+esc(adminMessage)+'</p>':'';}
@@ -148,7 +151,7 @@ function adminHTML(){
  let output='<div class="panel"><h2>管理画面</h2>'+statusHTML();
  if(hasTeam())return output+'<p>チームとしてログイン中です。管理者操作には管理者として入り直してください。</p><button id="admin-logout">ログアウト</button></div>';
  if(!hasAdmin())return output+'<form id="login-form" class="admin-form"><label for="admin-email">メールアドレス</label><input type="email" id="admin-email" name="email" autocomplete="username" required><label for="admin-password">パスワード</label><input type="password" id="admin-password" name="password" autocomplete="current-password" required><button class="primary" type="submit" '+(adminBusy?'disabled':'')+'>'+(adminBusy?'確認中…':'管理者ログイン')+'</button></form></div>';
- return output+'<div class="admin-bar"><span>管理者ログイン中</span><button id="admin-logout" '+(adminBusy?'disabled':'')+'>ログアウト</button></div></div>'+directoryFields()+membershipHTML()+auditHTML()+'<div class="panel"><h2>LINE通知</h2>'+empty('未接続。無料範囲での運用を予定しています。')+'</div>';
+ return output+'<div class="admin-bar"><span>管理者ログイン中</span><button id="admin-logout" '+(adminBusy?'disabled':'')+'>ログアウト</button></div></div>'+directoryFields()+membershipHTML()+matchAdminHTML()+auditHTML()+'<div class="panel"><h2>LINE通知</h2>'+empty('未接続。無料範囲での運用を予定しています。')+'</div>';
 }
 async function getAudit(more=false){
  if(auditLoading)return;
@@ -172,7 +175,7 @@ async function signIn(form){
   if(await rpc('kdl_is_admin',{},auth.access_token)!==true)throw new Error('このアカウントには管理者権限がありません。');
   session={role:'admin',token:auth.access_token,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
   if(!hasAdmin())throw new Error('ログインの有効期限を確認できません。');
-  setAdminMessage('管理者ログインに成功しました。');adminBusy=false;await getAudit();
+  setAdminMessage('管理者ログインに成功しました。');adminBusy=false;await load();await getAudit();
  }catch(e){clearAdmin();setAdminMessage('ログインできませんでした：'+e.message,true);}
  finally{adminBusy=false;if(page==='管理')render();}
 }
@@ -238,7 +241,7 @@ async function signInTeam(form){
   if(teamId===null||teamId===undefined||!team(teamId))throw new Error('所属チームが設定されていません。管理者にお問い合わせください。');
   session={role:'team',token:auth.access_token,teamId,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
   if(!hasTeam())throw new Error('ログインの有効期限を確認できません。');
-  setAdminMessage('チームログインに成功しました。');
+  setAdminMessage('チームログインに成功しました。');await load();
  }catch(e){clearAdmin();setAdminMessage('ログインできませんでした：'+e.message,true);}
  finally{adminBusy=false;render();}
 }
@@ -262,16 +265,123 @@ document.addEventListener('submit',e=>{
  if(id==='own-team-form'||id==='own-player-form'){e.preventDefault();saveOwn(e.target,id==='own-team-form'?'team':'player');}
 });
 document.addEventListener('change',e=>{if(!adminBusy&&e.target.id==='own-player-id'){teamPlayerId=e.target.value;setAdminMessage('');render();}});
+const kindNames={singles:'シングルス',doubles:'ダブルス',trios:'トリオス',gallon:'ガロン'};
+const gameKinds={singles:1,doubles:2,trios:3,gallon:4};
+const statOn=g=>g.kind==='singles'||g.kind==='doubles';
+const statusNames={scheduled:'試合前',in_progress:'進行中',confirmed:'確定済み'};
+let matchId='',gameId='',matchNotice='',matchError=false,formatDraft=null;
+const ownMatch=m=>hasTeam()&&(same(m.home_team_id,session.teamId)||same(m.away_team_id,session.teamId));
+const matchEdit=m=>hasAdmin()||ownMatch(m);
+const selectedMatch=()=>data.matches.find(m=>same(m.id,matchId));
+const gameRows=m=>data.kdl_games.filter(g=>same(g.match_id,m.id)).sort((a,b)=>a.position-b.position);
+const playerName=id=>data.players.find(p=>same(p.id,id))?.name||'未登録';
+function matchStatus(){return matchNotice?'<p role="status" class="admin-msg '+(matchError?'admin-error':'')+'">'+esc(matchNotice)+'</p>':'';}
+function score(m){const rows=gameRows(m);return [rows.filter(g=>g.winner==='home').length,rows.filter(g=>g.winner==='away').length];}
+function matchAdminHTML(){
+ if(!hasAdmin())return '';
+ const list=data.teams;
+ const rows=formatDraft??data.kdl_format.map(g=>({kind:g.kind,game:g.game}));
+ return '<div class="panel"><h2>対戦日程を登録</h2><form id="match-create" class="admin-form"><label>HOME</label><select name="home" required>'+option('','選択してください','')+list.map(t=>option(t.id,t.name+' / '+(data.groups.find(g=>same(g.id,t.group_id))?.name||''),'')).join('')+'</select><label>AWAY</label><select name="away" required>'+option('','選択してください','')+list.map(t=>option(t.id,t.name+' / '+(data.groups.find(g=>same(g.id,t.group_id))?.name||''),'')).join('')+'</select><label>開催日時（日本時間・任意）</label><input type="datetime-local" name="date"><label>登録理由</label><input name="reason" required maxlength="500" placeholder="例：第1節"><button class="primary" type="submit">対戦を登録</button></form></div>'+
+ '<div class="panel"><h2>試合形式の設定</h2>'+empty('新たに登録する試合に適用されます。登録済み試合の形式は変わりません。')+'<form id="format-save" class="admin-form">'+rows.map((g,i)=>'<div class="format-row"><b>'+ (i+1)+'</b><select aria-label="対戦形式 '+(i+1)+'" name="kind">'+Object.entries(kindNames).map(([k,v])=>option(k,v,g.kind)).join('')+'</select><select aria-label="種目 '+(i+1)+'" name="game">'+['501','701','901','CRICKET'].map(k=>option(k,k,g.game)).join('')+'</select><button type="button" data-format-move="'+i+'" aria-label="上に移動" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-format-remove="'+i+'" aria-label="削除">×</button></div>').join('')+'<button type="button" id="format-add">＋ ゲーム追加</button><label>変更理由</label><input name="reason" required maxlength="500"><button class="primary" type="submit">形式を保存</button></form></div>';
+}
+function getDraft(){const f=document.querySelector('#format-save');return f?[...f.querySelectorAll('.format-row')].map(r=>({kind:r.querySelector('[name=kind]').value,game:r.querySelector('[name=game]').value})):[];}
+function lineupHTML(m,g,side,editable){
+ const tid=side==='home'?m.home_team_id:m.away_team_id,rows=Array.isArray(g[side])?g[side]:[],players=data.players.filter(p=>same(p.team_id,tid));
+ const title=side==='home'?'HOME':'AWAY',slabel=g.game==='CRICKET'?'MPR':'PPD';
+ let html='<div class="lineup"><h3>'+title+' · '+name(tid)+'</h3>';
+ if(!editable)return html+(rows.length?rows.map(r=>'<p>'+esc(playerName(r.player_id))+(statOn(g)?' / '+slabel+' '+esc(r.stat??'—'):'')+'</p>').join(''):empty('未入力'))+'</div>';
+ html+='<form class="admin-form lineup-form" data-side="'+side+'">';
+ for(let i=0;i<gameKinds[g.kind];i++){
+  const r=rows[i]||{};
+  html+='<label>選手 '+(i+1)+'</label><div class="lineup-row"><select name="player" aria-label="選手 '+(i+1)+'">'+option('','選択してください',r.player_id??'')+players.map(p=>option(p.id,p.name,r.player_id??'')).join('')+'</select>'+
+  (statOn(g)?'<input aria-label="'+slabel+' '+(i+1)+'" name="stat" type="number" min="0" max="'+(g.game==='CRICKET'?9:60)+'" step="any" placeholder="'+slabel+'" value="'+esc(r.stat??'')+'">':'')+'</div>';
+ }
+ if(m.status==='in_progress')html+='<label>勝利チーム</label><select name="winner">'+option('','未入力',g.winner??'')+option('home',team(m.home_team_id)?.name||'HOME',g.winner)+option('away',team(m.away_team_id)?.name||'AWAY',g.winner)+'</select>';
+ return html+'<button type="submit" class="primary">'+(hasAdmin()?'入力を保存':'自チーム入力を保存')+'</button></form></div>';
+}
+function matchDetailHTML(m){
+ const rows=gameRows(m);if(!rows.length)return '<div class="panel">'+empty('ゲーム設定がない試合です。')+'</div>';
+ const g=rows.find(x=>same(x.id,gameId))||rows[0];
+ const editing=matchEdit(m)&&m.status==='in_progress',lineupEditing=matchEdit(m)&&['scheduled','in_progress'].includes(m.status),canHome=lineupEditing&&(hasAdmin()||same(session.teamId,m.home_team_id)),canAway=lineupEditing&&(hasAdmin()||same(session.teamId,m.away_team_id));
+ const [h,a]=score(m);
+ return '<div class="panel"><button id="match-close">‹ 対戦一覧</button><h2>'+name(m.home_team_id)+' vs '+name(m.away_team_id)+'</h2><div class="score"><b>'+h+'</b><span>−</span><b>'+a+'</b></div>'+empty((statusNames[m.status]||m.status)+' / '+(h+a)+' / '+rows.length+' レグ終了')+
+ (m.status==='scheduled'&&matchEdit(m)?'<button id="match-start" class="primary">試合開始</button>':'')+
+ (m.status==='confirmed'&&hasAdmin()?'<form id="match-reopen" class="admin-form"><label>確定解除の理由</label><input name="reason" required maxlength="500"><button type="submit">管理者：確定を解除</button></form>':'')+'</div>'+
+ '<div class="panel"><h2>ゲーム一覧</h2><div class="game-grid">'+rows.map(x=>'<button data-game="'+esc(x.id)+'" class="'+(same(x.id,g.id)?'active':'')+'"><b>'+x.position+'</b><small>'+esc(x.game)+'</small><span>'+esc(kindNames[x.kind])+'</span><small>'+ (x.winner?name(x.winner==='home'?m.home_team_id:m.away_team_id):'未入力')+'</small></button>').join('')+'</div></div>'+
+ '<div class="panel"><h2>GAME '+g.position+' · '+esc(kindNames[g.kind])+' '+esc(g.game)+'</h2>'+empty(statOn(g)?'スタッツ：'+(g.game==='CRICKET'?'MPR':'PPD'):'スタッツ反映なし')+
+ lineupHTML(m,g,'home',canHome)+lineupHTML(m,g,'away',canAway)+
+ (editing?'<div class="admin-form"><label>現在の勝利チーム：'+(g.winner?name(g.winner==='home'?m.home_team_id:m.away_team_id):'未入力')+'</label><button type="button" data-win="home">'+name(m.home_team_id)+' 勝利</button><button type="button" data-win="away">'+name(m.away_team_id)+' 勝利</button><button type="button" data-win="">勝者を未入力に戻す</button></div>':'')+
+ '<div class="admin-bar"><button data-game="'+esc(rows[Math.max(0,rows.indexOf(g)-1)].id)+'" '+(rows.indexOf(g)===0?'disabled':'')+'>前のゲーム</button><button data-game="'+esc(rows[Math.min(rows.length-1,rows.indexOf(g)+1)].id)+'" '+(rows.indexOf(g)===rows.length-1?'disabled':'')+'>次のゲーム</button></div></div>'+
+ '<div class="panel"><h2>結果承認</h2><p>'+name(m.home_team_id)+'：'+(m.kdl_home_approved?'承認済み':'未承認')+'</p><p>'+name(m.away_team_id)+'：'+(m.kdl_away_approved?'承認済み':'未承認')+'</p>'+
+ (editing&&ownMatch(m)?'<button type="button" id="match-approve" class="primary" '+((same(session.teamId,m.home_team_id)?m.kdl_home_approved:m.kdl_away_approved)?'disabled':'')+'>全入力を確認して承認</button>'+empty('入力変更時は両チームの承認を解除します。両チームの承認後に順位へ反映します。'):'')+'</div>';
+}
+function matchPage(){
+ const m=selectedMatch();
+ if(m&&(matchEdit(m)||finalized(m)))return matchStatus()+matchDetailHTML(m);
+ const rows=groupMatches();
+ return '<div class="panel"><h2>試合開始・結果</h2>'+matchStatus()+tabs()+
+ (!activeSession()?'<p class="note">入力するにはチームログインが必要です。</p><button data-page="チーム">チームログインへ</button>':'')+
+ (hasAdmin()?'<button data-page="管理">日程・試合形式の設定</button>':'')+'</div>'+
+ (rows.length?rows.map(m=>'<div class="panel"><small>'+esc(m.match_date?new Date(m.match_date).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'開催日未設定')+' / '+esc(statusNames[m.status]||m.status)+'</small><div class="match"><b>'+name(m.home_team_id)+'</b><span>'+(finalized(m)?m.home_score+' − '+m.away_score:'VS')+'</span><b>'+name(m.away_team_id)+'</b></div>'+((matchEdit(m)||finalized(m))?'<button data-match="'+esc(m.id)+'" class="primary">試合詳細'+(matchEdit(m)?'・入力':'')+'</button>':'')+'</div>').join(''):empty('登録された試合はありません。'));
+}
+async function matchCall(fn,payload,form){
+ if(adminBusy)return;
+ if(!activeSession()){matchNotice='再ログインしてください。';matchError=true;render();return;}
+ adminBusy=true;matchNotice='';matchError=false;
+ if(form)form.querySelectorAll('input,select,button').forEach(e=>e.disabled=true);
+ try{await rpc(fn,payload,session.token);matchNotice='保存しました。';setAdminMessage('保存しました。');formatDraft=null;await load();}
+ catch(e){matchNotice='保存できませんでした：'+e.message;matchError=true;setAdminMessage(matchNotice,true);if(form){form.querySelectorAll('input,select,button').forEach(e=>e.disabled=false);const msg=document.createElement('p');msg.className='admin-msg admin-error';msg.textContent=matchNotice;form.prepend(msg);}else render();}
+ finally{adminBusy=false;if(!matchError||!form)render();}
+}
+function matchAction(action,{rows=null,winner=null,reason='試合操作'}={},form){
+ const m=selectedMatch(),g=gameRows(m).find(x=>same(x.id,gameId))||gameRows(m)[0];
+ return matchCall('kdl_match_action',{p_match:m.id,p_revision:m.kdl_revision,p_action:action,p_game:g?.id??null,p_rows:rows,p_winner:winner,p_reason:reason},form);
+}
+document.addEventListener('submit',e=>{
+ const f=e.target;
+ if(!['match-create','format-save','match-reopen'].includes(f.id)&&!f.classList.contains('lineup-form'))return;
+ e.preventDefault();if(adminBusy)return;
+ const d=new FormData(f);
+ if(f.id==='match-create'){
+  const date=d.get('date');
+  if(same(d.get('home'),d.get('away'))){alert('異なるチームを選択してください');return;}
+  matchCall('kdl_match_create',{p_home:d.get('home'),p_away:d.get('away'),p_date:date?date+(date.length===16?':00':'')+'+09:00':null,p_reason:d.get('reason')},f);
+ }else if(f.id==='format-save'){
+  const rows=getDraft();if(rows.length%2!==1||rows.length>59){alert('ゲーム数は1〜59の奇数にしてください');return;}
+  if(confirm('今後の試合形式を変更しますか？'))matchCall('kdl_match_format',{p_rows:rows,p_reason:d.get('reason')},f);
+ }else if(f.id==='match-reopen'){
+  if(confirm('確定を解除し、順位・個人成績の集計から外しますか？'))matchAction('reopen',{reason:d.get('reason')},f);
+ }else{
+  const players=d.getAll('player'),stats=d.getAll('stat'),rows=[];
+  for(let i=0;i<players.length;i++){if(!players[i]){if(stats[i]){alert('選手を選択してください');return;}continue;}rows.push({player_id:players[i],stat:stats[i]==null||stats[i]===''?null:Number(stats[i])});}
+  if(new Set(rows.map(x=>x.player_id)).size!==rows.length){alert('同じ選手が重複しています');return;}
+  matchAction(f.dataset.side,{rows,winner:d.get('winner')||null,reason:'出場選手・スタッツ入力'},f);
+ }
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||adminBusy)return;
+ if(b.dataset.match){matchId=b.dataset.match;gameId='';matchNotice='';render();}
+ else if(b.id==='match-close'){matchId='';gameId='';render();}
+ else if(b.dataset.game){gameId=b.dataset.game;matchNotice='';render();}
+ else if(b.id==='match-start'){matchAction('start',{reason:'試合開始'});}
+ else if(b.dataset.win!==undefined){matchAction('winner',{winner:b.dataset.win||null,reason:'勝敗入力'});}
+ else if(b.id==='match-approve'){if(confirm('全ゲームの結果を確認しましたか？'))matchAction('approve',{reason:'試合結果承認'});}
+ else if(b.id==='format-add'||b.dataset.formatRemove!==undefined||b.dataset.formatMove!==undefined){
+  const reason=document.querySelector('#format-save [name=reason]')?.value||'';
+  formatDraft=getDraft();if(b.id==='format-add')formatDraft.push({kind:'doubles',game:'501'});else if(b.dataset.formatRemove!==undefined)formatDraft.splice(Number(b.dataset.formatRemove),1);else{let i=Number(b.dataset.formatMove);[formatDraft[i-1],formatDraft[i]]=[formatDraft[i],formatDraft[i-1]];}render();const input=document.querySelector('#format-save [name=reason]');if(input)input.value=reason;
+ }
+});
+
 function render(){
  nav.innerHTML=pages.map(p=>'<button data-page="'+p+'" class="'+(p===page?'active':'')+'">'+p+'</button>').join('');
  if(loading){main.innerHTML='<div class="panel">データを読み込んでいます…</div>';return;}
  if(error){main.innerHTML='<div class="panel"><h2>データ取得に失敗しました</h2><p>'+esc(error)+'</p><button id="reload">再読み込み</button></div>';return;}
  let html='';
  if(page==='ホーム')html='<div class="panel hero"><small>WELCOME TO KINGDOM</small><h2>ダーツでつながるリーグ戦</h2><p class="note">Supabase連携</p></div><div class="stats"><div class="panel"><strong>'+data.teams.length+'</strong>チーム</div><div class="panel"><strong>'+data.groups.length+'</strong>GROUP</div><div class="panel"><strong>'+data.matches.filter(finalized).length+'</strong>確定試合</div></div><div class="panel"><h2>リーグ順位表</h2>'+tabs()+table()+'</div>';
- if(page==='順位表')html='<div class="panel"><h2>順位表</h2>'+tabs()+table()+empty('暫定ルール：勝利3PT。引き分けの配点は未確定。確定試合のみ集計。')+'</div>';
+ if(page==='順位表')html='<div class="panel"><h2>順位表</h2>'+tabs()+table()+empty('勝ちレグ1PT＋試合勝利2PT。確定試合のみ集計。')+'</div>';
  if(page==='対戦日程'){const m=groupMatches();html='<h2>対戦カード</h2>'+tabs()+(m.length?matchCards(m):empty('正式な対戦は未登録。以下は保存されていない総当たりのプレビューです。')+matchCards(previewFixtures(),true));}
- if(page==='試合開始')html='<div class="panel"><h2>試合開始</h2>'+tabs()+empty('チームログイン・試合進行の実装後に入力できるようになります。現在は閲覧のみです。')+'<button disabled>試合開始</button></div>'+matchCards(groupMatches().filter(m=>!finalized(m)));
- if(page==='個人成績')html='<div class="panel"><h2>個人成績</h2>'+tabs()+personal()+empty('登録Rt・平均Rt・差分は計算方式と保存構造の設定後に追加します。')+'</div>';
+ if(page==='試合開始')html=matchPage();
+ if(page==='個人成績')html='<div class="panel"><h2>個人成績</h2>'+tabs()+personal()+empty('PPD・MPRは確定済みの対象レグの単純平均です。登録Rt・平均Rt・差分は算出方式決定後に追加します。')+'</div>';
  if(page==='チーム')html=teamEditorHTML()+'<h2>参加チーム</h2>'+tabs()+(groupTeams().length?groupTeams().map(t=>'<div class="panel"><b>'+esc(t.name)+'</b><p class="note">'+esc(t.venue||'ホーム店舗未登録')+'</p><small>所属選手 '+data.players.filter(p=>same(p.team_id,t.id)).length+'名</small></div>').join(''):empty('登録チームはありません。'));
  if(page==='管理')html=adminHTML();
  main.innerHTML=html+'<button id="reload">データを再読み込み</button>';

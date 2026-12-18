@@ -216,7 +216,7 @@ function registeredRtHTML(){
  return '<div class="panel"><h2>登録レーティング（シーズン固定）</h2>'+empty('管理者のみ変更できます。変更理由を入力してください。')+
  '<form id="registered-rt-form" class="admin-form">'+
  '<label for="rt-team">チーム</label><select id="rt-team" name="team" required '+btn+'>'+option('','選択してください',rtTeamId)+data.teams.map(t=>option(t.id,t.name+' / '+(data.groups.find(g=>same(g.id,t.group_id))?.name||'未所属'),rtTeamId)).join('')+'</select>'+
- '<label for="rt-player">対象選手</label><select id="rt-player" name="player" required '+(adminBusy||!teamSelected||!players.length?'disabled':'')+'>'+option('',playerPlaceholder,rtPlayerId)+players.map(x=>option(x.id,x.name,rtPlayerId)).join('')+'</select>'+
+ '<label for="rt-player">対象選手</label><select id="rt-player" name="player" required '+(adminBusy||!teamSelected||!players.length?'disabled':'')+'>'+option('',playerPlaceholder,rtPlayerId)+players.map(x=>option(x.id,x.name+'（'+(rtValue(x.registered_rt)==null?'未登録':'Rt '+rtText(rtValue(x.registered_rt)))+'）',rtPlayerId)).join('')+'</select>'+
  '<label for="registered-rt">登録Rt</label><input id="registered-rt" name="rt" type="number" min="0" max="9999" step="any" required inputmode="decimal" value="'+esc(p?.registered_rt??'')+'" '+locked+'>'+
  '<label for="rt-reason">変更理由（必須）</label><textarea id="rt-reason" name="reason" maxlength="500" required rows="2" placeholder="例：シーズン開始時登録、登録Rt修正" '+locked+'></textarea>'+
  '<button class="primary" type="submit" '+locked+'>'+(p?.registered_rt!=null?'変更を保存':'登録Rtを保存')+'</button></form></div>';

@@ -89,11 +89,14 @@ function personal(){
 let session=null, adminBusy=false, adminMessage='', adminError=false, auditRows=[], auditError='', auditLoading=false, auditOffset=0, auditMore=false;
 let directoryKind='group', directoryId='';
 const kindLabels={group:'グループ',team:'チーム',player:'選手'};
-const auditLabels={groups:'グループ',teams:'チーム',players:'選手',matches:'試合',player_results:'個人成績'};
+const auditLabels={groups:'グループ',teams:'チーム',players:'選手',matches:'試合',player_results:'個人成績',team_members:'チーム権限'};
 const operationLabels={INSERT:'追加',UPDATE:'変更',DELETE:'削除'};
-const hasAdmin=()=>!!session&&Date.now()<session.expiresAt;
+const activeSession=()=>!!session&&Date.now()<session.expiresAt;
+const hasAdmin=()=>activeSession()&&session.role==='admin';
+const hasTeam=()=>activeSession()&&session.role==='team';
+let teamPlayerId='';
 function clearAdmin(){
- session=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';
+ session=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';
 }
 function setAdminMessage(message,isError=false){adminMessage=message;adminError=isError;}
 function statusHTML(){return adminMessage?'<p role="status" class="admin-msg '+(adminError?'admin-error':'')+'">'+esc(adminMessage)+'</p>':'';}
@@ -110,7 +113,7 @@ async function api(path,{method='GET',body,token}={}){
 }
 const rpc=(fn,body,token)=>api('/rest/v1/rpc/'+fn,{method:'POST',body,token});
 function adminToken(){
- if(!hasAdmin()){clearAdmin();throw new Error('ログインの有効期限が切れました。再ログインしてください。');}
+ if(!hasAdmin()){if(!activeSession())clearAdmin();throw new Error('ログインの有効期限が切れました。再ログインしてください。');}
  return session.token;
 }
 const option=(value,label,current)=>'<option value="'+esc(value)+'" '+(same(value,current)?'selected':'')+'>'+esc(label)+'</option>';
@@ -141,10 +144,11 @@ function auditHTML(){
  (auditMore?'<button id="audit-more" '+(auditLoading||adminBusy?'disabled':'')+'>さらに表示</button>':'')+'</div>';
 }
 function adminHTML(){
- if(session&&!hasAdmin()){clearAdmin();setAdminMessage('ログインの有効期限が切れました。再ログインしてください。',true);}
+ if(session&&!activeSession()){clearAdmin();setAdminMessage('ログインの有効期限が切れました。再ログインしてください。',true);}
  let output='<div class="panel"><h2>管理画面</h2>'+statusHTML();
+ if(hasTeam())return output+'<p>チームとしてログイン中です。管理者操作には管理者として入り直してください。</p><button id="admin-logout">ログアウト</button></div>';
  if(!hasAdmin())return output+'<form id="login-form" class="admin-form"><label for="admin-email">メールアドレス</label><input type="email" id="admin-email" name="email" autocomplete="username" required><label for="admin-password">パスワード</label><input type="password" id="admin-password" name="password" autocomplete="current-password" required><button class="primary" type="submit" '+(adminBusy?'disabled':'')+'>'+(adminBusy?'確認中…':'管理者ログイン')+'</button></form></div>';
- return output+'<div class="admin-bar"><span>管理者ログイン中</span><button id="admin-logout" '+(adminBusy?'disabled':'')+'>ログアウト</button></div></div>'+directoryFields()+auditHTML()+'<div class="panel"><h2>LINE通知</h2>'+empty('未接続。無料範囲での運用を予定しています。')+'</div>';
+ return output+'<div class="admin-bar"><span>管理者ログイン中</span><button id="admin-logout" '+(adminBusy?'disabled':'')+'>ログアウト</button></div></div>'+directoryFields()+membershipHTML()+auditHTML()+'<div class="panel"><h2>LINE通知</h2>'+empty('未接続。無料範囲での運用を予定しています。')+'</div>';
 }
 async function getAudit(more=false){
  if(auditLoading)return;
@@ -159,14 +163,14 @@ async function getAudit(more=false){
  finally{if(session?.token===token)auditLoading=false;if(page==='管理')render();}
 }
 async function signIn(form){
- if(adminBusy)return;
+ if(adminBusy||activeSession())return;
  const d=new FormData(form),email=String(d.get('email')||'').trim(),password=String(d.get('password')||'');
  adminBusy=true;setAdminMessage('');form.querySelector('button').disabled=true;form.querySelector('[name=password]').value='';
  try{
   const auth=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
   if(!auth?.access_token)throw new Error('ログインに失敗しました。');
   if(await rpc('kdl_is_admin',{},auth.access_token)!==true)throw new Error('このアカウントには管理者権限がありません。');
-  session={token:auth.access_token,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
+  session={role:'admin',token:auth.access_token,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
   if(!hasAdmin())throw new Error('ログインの有効期限を確認できません。');
   setAdminMessage('管理者ログインに成功しました。');adminBusy=false;await getAudit();
  }catch(e){clearAdmin();setAdminMessage('ログインできませんでした：'+e.message,true);}
@@ -194,6 +198,70 @@ async function signOut(){
  if(token){try{await api('/auth/v1/logout?scope=local',{method:'POST',token});}catch{}}
 }
 
+
+function membershipHTML(){
+ return '<div class="panel"><h2>チームのログイン権限</h2>'+empty('Supabaseで作成済みのアカウントを所属チームに紐づけます。')+
+ '<form id="membership-form" class="admin-form"><label for="member-email">アカウントのメールアドレス</label><input id="member-email" type="email" name="email" required autocomplete="off"><label for="member-team">所属チーム</label><select id="member-team" name="team" required><option value="">選択してください</option>'+data.teams.map(t=>option(t.id,t.name+' / '+(data.groups.find(g=>same(g.id,t.group_id))?.name||'未所属'),'')).join('')+option('revoke','所属を解除する','')+'</select><label for="member-reason">変更理由（必須）</label><textarea id="member-reason" name="reason" maxlength="500" required rows="2"></textarea><button type="submit" class="primary" '+(adminBusy?'disabled':'')+'>権限を保存</button></form></div>';
+}
+async function saveMembership(form){
+ if(adminBusy)return;
+ let token;try{token=adminToken()}catch(e){setAdminMessage(e.message,true);render();return;}
+ const d=new FormData(form),email=String(d.get('email')||'').trim(),selected=d.get('team'),reason=String(d.get('reason')||'').trim();
+ if(!email||!selected||!reason){setAdminMessage('メールアドレス・所属先・理由を入力してください。',true);render();return;}
+ if(!confirm(email+' の所属を'+(selected==='revoke'?'解除':(team(selected)?.name||'選択チーム')+'に設定')+'しますか？'))return;
+ adminBusy=true;form.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
+ try{await rpc('kdl_set_team_member',{p_email:email,p_team_id:selected==='revoke'?null:selected,p_reason:reason},token);setAdminMessage('チーム権限を保存しました。');await getAudit();}
+ catch(e){if(e.status===401||e.status===403)clearAdmin();setAdminMessage('権限を保存できませんでした：'+e.message,true);}
+ finally{adminBusy=false;render();}
+}
+function teamEditorHTML(){
+ if(session&&!activeSession()){clearAdmin();setAdminMessage('ログインの有効期限が切れました。',true);}
+ let html='<div class="panel"><h2>チームログイン</h2>'+statusHTML();
+ if(hasAdmin())return html+'<p>管理者ログイン中です。チーム編集は管理画面から行えます。</p><button data-page="管理">管理画面へ</button> <button id="admin-logout">ログアウト</button></div>';
+ if(!hasTeam())return html+'<form id="team-login-form" class="admin-form"><label for="team-email">メールアドレス</label><input type="email" id="team-email" name="email" autocomplete="username" required><label for="team-password">パスワード</label><input type="password" id="team-password" name="password" autocomplete="current-password" required><button class="primary" type="submit" '+(adminBusy?'disabled':'')+'>チームログイン</button></form></div>';
+ const t=team(session.teamId);
+ if(!t)return html+'<p>所属チームが見つかりません。管理者にお問い合わせください。</p><button id="admin-logout">ログアウト</button></div>';
+ const players=data.players.filter(x=>same(x.team_id,t.id)),p=players.find(x=>same(x.id,teamPlayerId));
+ const btn=adminBusy?'disabled':'';
+ return html+'<div class="admin-bar"><b>'+esc(t.name)+' ログイン中</b><button id="admin-logout" '+btn+'>ログアウト</button></div></div>'+
+ '<div class="panel"><h2>自チーム情報</h2><form id="own-team-form" class="admin-form"><label for="own-name">チーム名</label><input id="own-name" name="name" required maxlength="100" value="'+esc(t.name)+'"><label for="own-venue">ホーム店舗</label><input id="own-venue" name="venue" maxlength="200" value="'+esc(t.venue||'')+'"><label for="own-reason">変更理由（必須）</label><textarea id="own-reason" name="reason" required rows="2" maxlength="500"></textarea><button class="primary" type="submit" '+btn+'>変更を保存</button></form></div>'+
+ '<div class="panel"><h2>所属選手の登録・編集</h2><form id="own-player-form" class="admin-form"><label for="own-player-id">対象</label><select id="own-player-id" '+btn+'>'+option('','新規追加',teamPlayerId)+players.map(p=>option(p.id,p.name,teamPlayerId)).join('')+'</select><label for="own-player-name">選手名</label><input id="own-player-name" name="name" required maxlength="100" value="'+esc(p?.name||'')+'"><label for="own-player-reason">変更理由（必須）</label><textarea id="own-player-reason" name="reason" required maxlength="500" rows="2"></textarea><button class="primary" type="submit" '+btn+'>'+(p?'変更を保存':'選手を登録')+'</button></form></div>';
+}
+async function signInTeam(form){
+ if(adminBusy||activeSession())return;
+ const d=new FormData(form),email=String(d.get('email')||'').trim(),password=String(d.get('password')||'');
+ adminBusy=true;setAdminMessage('');form.querySelector('button').disabled=true;form.querySelector('[name=password]').value='';
+ try{
+  const auth=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  if(!auth?.access_token)throw new Error('ログインに失敗しました。');
+  const teamId=await rpc('kdl_my_team',{},auth.access_token);
+  if(teamId===null||teamId===undefined||!team(teamId))throw new Error('所属チームが設定されていません。管理者にお問い合わせください。');
+  session={role:'team',token:auth.access_token,teamId,expiresAt:Date.now()+Math.max(0,(Number(auth.expires_in)||0)-15)*1000};
+  if(!hasTeam())throw new Error('ログインの有効期限を確認できません。');
+  setAdminMessage('チームログインに成功しました。');
+ }catch(e){clearAdmin();setAdminMessage('ログインできませんでした：'+e.message,true);}
+ finally{adminBusy=false;render();}
+}
+async function saveOwn(form,kind){
+ if(adminBusy)return;
+ if(!hasTeam()){clearAdmin();setAdminMessage('再ログインしてください。',true);render();return;}
+ const token=session.token,d=new FormData(form),n=String(d.get('name')||'').trim(),reason=String(d.get('reason')||'').trim();
+ if(!n||!reason){setAdminMessage('名前と変更理由を入力してください。',true);render();return;}
+ const payload={p_kind:kind,p_id:kind==='team'?session.teamId:teamPlayerId||null,p_name:n,p_venue:kind==='team'?String(d.get('venue')||'').trim()||null:null,p_reason:reason};
+ adminBusy=true;form.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
+ try{
+  await rpc('kdl_team_save_directory',payload,token);
+  teamPlayerId='';setAdminMessage('保存しました。');await load();
+ }catch(e){if(e.status===401||e.status===403)clearAdmin();setAdminMessage('保存できませんでした：'+e.message,true);}
+ finally{adminBusy=false;render();}
+}
+document.addEventListener('submit',e=>{
+ const id=e.target.id;
+ if(id==='membership-form'){e.preventDefault();saveMembership(e.target);}
+ if(id==='team-login-form'){e.preventDefault();signInTeam(e.target);}
+ if(id==='own-team-form'||id==='own-player-form'){e.preventDefault();saveOwn(e.target,id==='own-team-form'?'team':'player');}
+});
+document.addEventListener('change',e=>{if(!adminBusy&&e.target.id==='own-player-id'){teamPlayerId=e.target.value;setAdminMessage('');render();}});
 function render(){
  nav.innerHTML=pages.map(p=>'<button data-page="'+p+'" class="'+(p===page?'active':'')+'">'+p+'</button>').join('');
  if(loading){main.innerHTML='<div class="panel">データを読み込んでいます…</div>';return;}
@@ -204,11 +272,11 @@ function render(){
  if(page==='対戦日程'){const m=groupMatches();html='<h2>対戦カード</h2>'+tabs()+(m.length?matchCards(m):empty('正式な対戦は未登録。以下は保存されていない総当たりのプレビューです。')+matchCards(previewFixtures(),true));}
  if(page==='試合開始')html='<div class="panel"><h2>試合開始</h2>'+tabs()+empty('チームログイン・試合進行の実装後に入力できるようになります。現在は閲覧のみです。')+'<button disabled>試合開始</button></div>'+matchCards(groupMatches().filter(m=>!finalized(m)));
  if(page==='個人成績')html='<div class="panel"><h2>個人成績</h2>'+tabs()+personal()+empty('登録Rt・平均Rt・差分は計算方式と保存構造の設定後に追加します。')+'</div>';
- if(page==='チーム')html='<h2>参加チーム</h2>'+tabs()+(groupTeams().length?groupTeams().map(t=>'<div class="panel"><b>'+esc(t.name)+'</b><p class="note">'+esc(t.venue||'ホーム店舗未登録')+'</p><small>所属選手 '+data.players.filter(p=>same(p.team_id,t.id)).length+'名</small></div>').join(''):empty('登録チームはありません。'));
+ if(page==='チーム')html=teamEditorHTML()+'<h2>参加チーム</h2>'+tabs()+(groupTeams().length?groupTeams().map(t=>'<div class="panel"><b>'+esc(t.name)+'</b><p class="note">'+esc(t.venue||'ホーム店舗未登録')+'</p><small>所属選手 '+data.players.filter(p=>same(p.team_id,t.id)).length+'名</small></div>').join(''):empty('登録チームはありません。'));
  if(page==='管理')html=adminHTML();
  main.innerHTML=html+'<button id="reload">データを再読み込み</button>';
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.page){page=b.dataset.page;render();}else if(b.dataset.group!==undefined){group=b.dataset.group;render();}else if(b.id==='reload'){if(!adminBusy&&!auditLoading)load();}else if(b.id==='admin-logout'){signOut();}else if(b.id==='audit-reload'){getAudit();}else if(b.id==='audit-more'){getAudit(true);}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.page){if(adminBusy)return;page=b.dataset.page;render();}else if(b.dataset.group!==undefined){group=b.dataset.group;render();}else if(b.id==='reload'){if(!adminBusy&&!auditLoading)load();}else if(b.id==='admin-logout'){signOut();}else if(b.id==='audit-reload'){getAudit();}else if(b.id==='audit-more'){getAudit(true);}});
 load();
 </script>
 </body>

@@ -9,6 +9,34 @@
 
 .admin-form{display:grid;gap:8px}.admin-form label{margin:6px 0 0;font-weight:600}.admin-form input,.admin-form select,.admin-form textarea{width:100%;min-width:0}.admin-form textarea{font:inherit;padding:10px;border:1px solid #d8dde4;border-radius:6px;resize:vertical;color:inherit}.admin-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.admin-msg{border-left:4px solid #ad904b;background:#f6f3e9;padding:10px;overflow-wrap:anywhere}.admin-error{border-color:#aa3737;background:#fff0f0;color:#8c2929}.audit{border-top:1px solid #e1e5eb;padding:12px 0;overflow-wrap:anywhere}.audit pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#f5f6f8;padding:10px;border-radius:6px}.audit summary{cursor:pointer}.admin-form button{margin-top:8px}.admin-form [hidden]{display:none!important}nav{z-index:2}button,input,select,textarea{scroll-margin-top:60px}@media(max-width:500px){.admin-form input,.admin-form select,.admin-form textarea{font-size:16px}}
 .format-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 36px 36px;gap:4px;align-items:center}.format-row button{padding:6px}.game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.game-grid button{display:grid;gap:4px;overflow-wrap:anywhere;padding:8px 4px}.game-grid button.game-win{background:#192b42;color:white;border-color:#ad904b;box-shadow:inset 0 0 0 2px #ad904b}.game-grid button.game-win small{color:#e4e9ef}.game-grid button.game-loss,.game-grid button.game-neutral{background:white;color:#192b42}.game-grid button.game-pending{background:#f1f3f6;color:#192b42}.game-grid button.game-selected{outline:2px solid #3978c6;outline-offset:1px}.game-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;font-size:12px;color:#687587}.game-legend span{display:inline-flex;gap:5px;align-items:center}.game-legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #d8dde4}.game-legend .win{background:#192b42;border:2px solid #ad904b}.game-legend .loss{background:white}.game-legend .pending{background:#f1f3f6}.game-legend .selected{border:2px solid #3978c6}.score{display:flex;align-items:center;justify-content:center;gap:24px;font-size:28px}.lineup{border-top:1px solid #e1e5eb;margin:12px 0;padding:12px 0}.lineup-row{display:flex;gap:8px}.lineup-row select{flex:1;min-width:0}.lineup-row input{max-width:100px}.match+button{margin-top:10px}.panel .admin-bar{margin-top:12px}.stat-table{overflow-x:auto}.stat-table table{min-width:560px}.stat-table small{display:block;font-size:11px}.live-stat-table table{min-width:320px}.live-stats{border-left:4px solid #ad904b}.live-stats h3{margin:18px 0 8px}.live-stat-table{overflow-x:auto}.live-stat-table table{min-width:0}.live-stat-table th,.live-stat-table td{padding:10px 5px;text-align:center;white-space:nowrap}.live-stat-table th:first-child,.live-stat-table td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}.live-stat-table small{display:block;font-size:11px}.saved-lineup{background:#f5f6f8;border-radius:6px;padding:10px;margin:8px 0}.saved-lineup p{margin:5px 0;overflow-wrap:anywhere}.appearance-rule{margin:8px 0;font-size:12px;color:#687587}.appearance-info{margin:0;font-size:12px;color:#687587;overflow-wrap:anywhere}.appearance-warning{margin:0;padding:8px 10px;border-left:4px solid #ad904b;background:#fff4db;color:#69470c;border-radius:4px;font-size:13px;font-weight:600;overflow-wrap:anywhere}.appearance-info:empty{display:none}
+
+/* 個人成績の横スクロールとレーティング差分 */
+nav{z-index:10}
+.stat-table table,.live-stat-table table{border-collapse:separate;border-spacing:0}
+.stat-table th:first-child,.stat-table td:first-child,.live-stat-table th:first-child,.live-stat-table td:first-child{position:sticky;left:0;z-index:1;background:white;box-shadow:2px 0 2px rgba(25,43,66,.10)}
+.stat-table th:first-child,.live-stat-table th:first-child{background:#f1f3f6}
+.stat-table th:first-child,.stat-table td:first-child{min-width:96px;max-width:150px;overflow-wrap:anywhere;white-space:normal}
+.rt-positive{color:#215db1;font-weight:600}.rt-negative{color:#b12e32;font-weight:600}
+.personal-sort{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.personal-sort label{margin:0}.personal-sort select{min-width:120px}
+.player-history-link{border:0;padding:2px 0;background:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;text-align:left;font-weight:600;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.player-history{scroll-margin-top:65px}.history-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.history-match{border-top:1px solid #e1e5eb;padding:14px 0}
+.history-match h3{margin:8px 0}
+.history-table{overflow-x:auto}.history-table table{min-width:285px}
+.history-table td,.history-table th{white-space:nowrap}
+
+.limit-panel{border-left:4px solid #ad904b;scroll-margin-top:65px}
+.score-limit-panel{padding:8px 10px;margin:10px 0 0;background:#faf7ed;border-radius:5px;border-left-width:3px;font-size:12px;line-height:1.45;color:#69470c;overflow-wrap:anywhere}.score-limit-panel h2{font-size:14px;margin:0 0 4px}.score-limit-panel .compact-limit-date{font-size:11px;color:#687587;margin:0 0 3px}.score-limit-panel .compact-limit-list{list-style:none;padding:0;margin:0}.score-limit-panel .compact-limit-list li{padding:4px 0;border-top:1px solid #e9dfc8}.score-limit-panel .compact-limit-list li:first-child{border-top:0}.score-limit-panel .compact-limit-name{font-weight:700}.score-limit-panel .compact-limit-detail{display:block}.score-limit-panel .compact-limit-none{margin:0;color:#687587}
+.limit-record{padding:12px 0;border-top:1px solid #e1e5eb}
+.limit-record h3{margin:5px 0 8px;font-size:16px}
+.limit-record p{margin:5px 0;overflow-wrap:anywhere}
+.limit-record .limit-name{font-weight:700}
+.limit-record .limit-warning{color:#69470c;background:#fff4db;padding:8px 10px;border-radius:5px;margin:8px 0}
+.limit-record .limit-warning p{margin:3px 0}
+.limit-match{margin:16px 0}
+.limit-match h3{margin:8px 0}
+.limit-panel details>summary{cursor:pointer;padding:8px 0;font-weight:600}
 </style>
 </head>
 <body>
@@ -83,6 +111,28 @@ const rtAvg=a=>a.length?a.reduce((sum,n)=>sum+n,0)/a.length:null;
 const rtText=n=>n==null?'—':Number(n).toFixed(2);
 function rtDiff(avg,registered){if(avg==null||registered==null)return '—';const d=Number((avg-registered).toFixed(2));return (d>0?'+':'')+d.toFixed(2);}
 function rtCell(a){return rtText(rtAvg(a))+(a.length?'<small>'+a.length+'件</small>':'');}
+function rtDiffHTML(avg,registered){
+ const d=rtDiff(avg,registered),cls=d.startsWith('+')?'rt-positive':d.startsWith('-')?'rt-negative':'';
+ return '<span'+(cls?' class="'+cls+'"':'')+'>'+d+'</span>';
+}
+// 公開範囲の正式決定までは管理者向けの表示のみ。既存の公開データ権限は変更しない。
+let personalSort='wins',historyPlayerId='';
+const personalFeatureAllowed=()=>hasAdmin();
+const personalSortLabels={wins:'勝数',winrate:'勝率',rating:'平均Rt'};
+const winRate=p=>p.w+p.l?p.w/(p.w+p.l):null;
+function personalCompare(a,b,key){
+ const metric=p=>key==='rating'?rtAvg(p.ratings):key==='winrate'?winRate(p):p.w;
+ const av=metric(a),bv=metric(b);
+ if(av==null&&bv!=null)return 1;
+ if(bv==null&&av!=null)return -1;
+ return (bv??0)-(av??0)||b.w-a.w||a.id-b.id;
+}
+function personalSortHTML(){
+ return personalFeatureAllowed()?'<div class="personal-sort"><label for="personal-sort">並べ替え</label><select id="personal-sort">'+Object.entries(personalSortLabels).map(([k,v])=>option(k,v,personalSort)).join('')+'</select></div>':'';
+}
+function personalPlayerHTML(p){
+ return personalFeatureAllowed()?'<button type="button" class="player-history-link" data-player-history="'+esc(p.id)+'" aria-label="'+esc(p.name)+'の試合履歴">'+esc(p.name)+'</button>':esc(p.name);
+}
 function personal(){
  const ids=new Set(groupMatches().filter(finalized).map(m=>String(m.id)));
  const players=data.players.filter(p=>groupTeams().some(t=>same(t.id,p.team_id))).map(p=>{
@@ -90,9 +140,45 @@ function personal(){
   const ratings=[];
   for(const g of data.kdl_games){if(!ids.has(String(g.match_id))||!statOn(g))continue;for(const x of [...g.home,...g.away])if(same(x.player_id,p.id)&&rtValue(x.rt)!=null)ratings.push(rtValue(x.rt));}
   return {...p,ratings,w:r.reduce((sum,x)=>sum+(x.wins??0),0),l:r.reduce((sum,x)=>sum+(x.losses??0),0)};
- }).sort((a,b)=>b.w-a.w||a.id-b.id);
- return players.length?'<div class="stat-table"><table><tr><th>選手</th><th>チーム</th><th>勝</th><th>負</th><th>勝率</th><th>登録Rt</th><th>平均Rt</th><th>差分</th></tr>'+players.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+name(p.team_id)+'</td><td>'+p.w+'</td><td>'+p.l+'</td><td>'+(p.w+p.l?(p.w/(p.w+p.l)*100).toFixed(1)+'%':'—')+'</td><td>'+rtText(rtValue(p.registered_rt))+'</td><td>'+rtCell(p.ratings)+'</td><td>'+rtDiff(rtAvg(p.ratings),rtValue(p.registered_rt))+'</td></tr>').join('')+'</table></div>':empty('登録選手はありません。');
+ }).sort((a,b)=>personalCompare(a,b,personalFeatureAllowed()?personalSort:'wins'));
+ return players.length?'<div class="stat-table"><table><tr><th>選手</th><th>チーム</th><th>勝</th><th>負</th><th>勝率</th><th>登録Rt</th><th>平均Rt</th><th>差分</th></tr>'+players.map(p=>'<tr><td>'+personalPlayerHTML(p)+'</td><td>'+name(p.team_id)+'</td><td>'+p.w+'</td><td>'+p.l+'</td><td>'+(p.w+p.l?(p.w/(p.w+p.l)*100).toFixed(1)+'%':'—')+'</td><td>'+rtText(rtValue(p.registered_rt))+'</td><td>'+rtCell(p.ratings)+'</td><td>'+rtDiffHTML(rtAvg(p.ratings),rtValue(p.registered_rt))+'</td></tr>').join('')+'</table></div>':empty('登録選手はありません。');
 }
+
+function playerHistoryRows(id){
+ const player=data.players.find(p=>same(p.id,id));
+ if(!player)return [];
+ return groupMatches().filter(finalized).map(m=>{
+  const entries=gameRows(m).flatMap(g=>['home','away'].flatMap(side=>{
+   const row=(Array.isArray(g[side])?g[side]:[]).find(x=>same(x.player_id,id));
+   if(!row)return [];
+   return [{position:g.position,kind:g.kind,game:g.game,side,win:g.winner===side,rt:statOn(g)?rtValue(row.rt):null}];
+  }));
+  return {m,entries};
+ }).filter(x=>x.entries.length).sort((a,b)=>{
+  const at=a.m.match_date?Date.parse(a.m.match_date):0,bt=b.m.match_date?Date.parse(b.m.match_date):0;
+  return (bt||0)-(at||0)||b.m.id-a.m.id;
+ });
+}
+function personalHistoryHTML(){
+ if(!personalFeatureAllowed()||!historyPlayerId)return '';
+ const p=data.players.find(p=>same(p.id,historyPlayerId)&&groupTeams().some(t=>same(t.id,p.team_id)));
+ if(!p)return '';
+ const rows=playerHistoryRows(p.id);
+ return '<section class="panel player-history" id="player-history"><div class="history-title"><h2>個人試合履歴</h2><button type="button" id="history-close">閉じる</button></div><h3>'+esc(p.name)+' / '+name(p.team_id)+'</h3>'+empty('確定済みの試合のみ')+
+ (rows.length?rows.map(({m,entries})=>{
+  const wins=entries.filter(g=>g.win).length,ratings=entries.map(g=>g.rt).filter(v=>v!=null);
+  const date=m.match_date?new Date(m.match_date).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'開催日未設定';
+  return '<article class="history-match"><small>'+esc(date)+'</small><h3>'+name(m.home_team_id)+' '+m.home_score+' − '+m.away_score+' '+name(m.away_team_id)+'</h3><p>個人成績：'+wins+'勝 '+(entries.length-wins)+'敗 / 平均Rt '+rtText(rtAvg(ratings))+'</p><div class="history-table"><table><thead><tr><th>レグ</th><th>ゲーム</th><th>勝敗</th><th>Rt</th></tr></thead><tbody>'+entries.map(g=>'<tr><td>'+esc(g.position)+'</td><td>'+esc(kindNames[g.kind])+' '+esc(g.game)+'</td><td>'+(g.win?'勝ち':'負け')+'</td><td>'+rtText(g.rt)+'</td></tr>').join('')+'</tbody></table></div></article>';
+ }).join(''):empty('確定済みの試合履歴はありません。'))+'</section>';
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='personal-sort'&&personalFeatureAllowed()&&Object.hasOwn(personalSortLabels,e.target.value)){personalSort=e.target.value;render();}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||page!=='個人成績'||!personalFeatureAllowed())return;
+ if(b.dataset.playerHistory!==undefined){historyPlayerId=b.dataset.playerHistory;render();document.querySelector('#player-history')?.scrollIntoView?.({block:'start'});}
+ else if(b.id==='history-close'){historyPlayerId='';render();}
+});
 
 let session=null, adminBusy=false, adminMessage='', adminError=false, auditRows=[], auditError='', auditLoading=false, auditOffset=0, auditMore=false;
 let directoryKind='group', directoryId='', rtTeamId='', rtPlayerId='';
@@ -104,7 +190,7 @@ const hasAdmin=()=>activeSession()&&session.role==='admin';
 const hasTeam=()=>activeSession()&&session.role==='team';
 let teamPlayerId='';
 function clearAdmin(){
- session=null;data.kdl_games=data.kdl_games.filter(g=>data.matches.some(m=>same(m.id,g.match_id)&&finalized(m)));matchId='';gameId='';formatDraft=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';rtTeamId='';rtPlayerId='';
+ session=null;personalSort='wins';historyPlayerId='';data.kdl_games=data.kdl_games.filter(g=>data.matches.some(m=>same(m.id,g.match_id)&&finalized(m)));matchId='';gameId='';formatDraft=null;auditRows=[];auditError='';auditLoading=false;auditOffset=0;auditMore=false;directoryKind='group';directoryId='';teamPlayerId='';rtTeamId='';rtPlayerId='';
 }
 function setAdminMessage(message,isError=false){adminMessage=message;adminError=isError;}
 function statusHTML(){return adminMessage?'<p role="status" class="admin-msg '+(adminError?'admin-error':'')+'">'+esc(adminMessage)+'</p>':'';}
@@ -338,6 +424,86 @@ function appearanceInfo(m,g,side,id){
  if(count>8)warnings.push('出場上限を超えます（'+count+'レグ／上限8レグ）');
  return {count,consecutive,warnings};
 }
+// 確定時の出場順から再計算。全形式を数え、レグ間の欠番は連続を切る。
+function visibleLimitSides(m){
+ if(hasAdmin())return ['home','away'];
+ if(!hasTeam())return [];
+ return ['home','away'].filter(side=>same(m[side+'_team_id'],session.teamId));
+}
+function limitRecords(m,side){
+ if(!visibleLimitSides(m).includes(side))return [];
+ const players=new Map();
+ for(const g of gameRows(m)){
+  const pos=Number(g.position);
+  if(!Number.isInteger(pos)||pos<1)continue;
+  for(const x of (Array.isArray(g[side])?g[side]:[])){
+   if(x.player_id==null||x.player_id==='')continue;
+   const id=String(x.player_id);
+   if(!players.has(id))players.set(id,new Set());
+   players.get(id).add(pos);
+  }
+ }
+ return [...players].map(([id,positions])=>{
+  const legs=[...positions].sort((a,b)=>a-b),runs=[];
+  let start=legs[0],last=start;
+  for(const pos of legs.slice(1)){
+   if(pos!==last+1){if(last-start+1>3)runs.push({start,end:last,count:last-start+1});start=pos;}
+   last=pos;
+  }
+  if(last-start+1>3)runs.push({start,end:last,count:last-start+1});
+  return {id,name:playerName(id),count:legs.length,excess:legs.slice(8),runs};
+ }).filter(r=>r.excess.length||r.runs.length).sort((a,b)=>a.name.localeCompare(b.name,'ja')||a.id.localeCompare(b.id));
+}
+function limitDate(m){
+ if(!m.match_date)return '開催日未設定';
+ const date=new Date(m.match_date);
+ return Number.isNaN(date.getTime())?'開催日未設定':date.toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+}
+function limitMatchHTML(m,history=false){
+ const sides=visibleLimitSides(m);if(!sides.length)return '';
+ const records=sides.map(side=>({side,records:limitRecords(m,side)}));
+ if(history&&!records.some(x=>x.records.length))return '';
+ return '<div class="limit-match">'+(history?'<small>'+esc(limitDate(m))+'</small><h3>'+name(m.home_team_id)+' '+m.home_score+' − '+m.away_score+' '+name(m.away_team_id)+'</h3>':'<p class="note">'+esc(limitDate(m))+'</p>')+
+ records.map(({side,records})=>{
+  if(history&&!records.length)return '';
+  const tid=m[side+'_team_id'],opponent=m[(side==='home'?'away':'home')+'_team_id'];
+  return '<h3>'+name(tid)+' <small>対戦相手：'+name(opponent)+'</small></h3>'+
+  (records.length?records.map(r=>'<div class="limit-record"><p class="limit-name">'+esc(r.name)+'</p><p>出場 '+r.count+' / 8レグ</p><div class="limit-warning">'+
+  (r.excess.length?'<p>出場上限超過：'+r.count+'レグ（+'+r.excess.length+'）</p><p>超過レグ：'+r.excess.map(n=>'第'+n+'レグ').join('、')+'</p>':'')+
+  r.runs.map(run=>'<p>連続出場上限超過：'+run.count+'レグ連続</p><p>第'+run.start+'〜'+run.end+'レグ ／ 超過：第'+(run.start+3)+(run.start+3===run.end?'':'〜'+run.end)+'レグ'+'</p>').join('')+
+  '</div></div>').join(''):empty('上限超過はありません。'));
+ }).join('')+(history?'<button type="button" data-limit-match="'+esc(m.id)+'">試合結果を見る</button>':'')+'</div>';
+}
+function matchLimitPanel(m){
+ if(!visibleLimitSides(m).length)return '';
+ const rows=gameRows(m);
+ // 全レグの勝敗が入力された時点から確認可能。承認完了後は確定結果として表示。
+ const official=finalized(m);
+ if(!official&&!(m.status==='in_progress'&&rows.length&&rows.every(g=>g.winner==='home'||g.winner==='away')))return '';
+ const entries=visibleLimitSides(m).flatMap(side=>limitRecords(m,side).map(r=>{
+  const details=[];
+  if(r.excess.length)details.push('出場 '+r.count+'/8レグ（+'+r.excess.length+'）・超過：第'+r.excess.join('、第')+'レグ');
+  for(const run of r.runs)details.push('連続 '+run.count+'/3レグ（第'+run.start+'〜'+run.end+'レグ）・超過：第'+(run.start+3)+(run.start+3===run.end?'':'〜'+run.end)+'レグ');
+  return '<li><span class="compact-limit-name">'+name(m[side+'_team_id'])+'｜'+esc(r.name)+'</span>'+details.map(d=>'<span class="compact-limit-detail">'+esc(d)+'</span>').join('')+'</li>';
+ }));
+ return '<section class="limit-panel score-limit-panel" id="match-limits"><h2>出場制限の超過記録'+(official?'':'（暫定）')+'</h2><p class="compact-limit-date">'+esc(limitDate(m))+'</p>'+(entries.length?'<ul class="compact-limit-list">'+entries.join('')+'</ul>':'<p class="compact-limit-none">上限超過はありません。</p>')+'</section>';
+}
+function limitHistoryHTML(){
+ if(!hasAdmin()&&!hasTeam())return '';
+ const matches=groupMatches().filter(finalized).filter(m=>visibleLimitSides(m).length)
+ .sort((a,b)=>(Date.parse(b.match_date)||0)-(Date.parse(a.match_date)||0)||b.id-a.id);
+ const records=matches.map(m=>limitMatchHTML(m,true)).filter(Boolean);
+ return '<section class="panel limit-panel"><h2>出場制限の超過履歴</h2>'+empty('確定済みの試合のみ。開催日時は登録済みの日程です。記録は出場データの修正に連動します。')+
+ (records.length?records.join(''):empty('対象の上限超過記録はありません。'))+'</section>';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled||adminBusy||b.dataset.limitMatch===undefined)return;
+ const m=groupMatches().find(m=>same(m.id,b.dataset.limitMatch)&&finalized(m)&&visibleLimitSides(m).length);
+ if(!m)return;
+ page='試合開始';matchId=m.id;gameId='';matchNotice='';historyPlayerId='';render();
+ document.querySelector('#match-limits')?.scrollIntoView?.({block:'start'});
+});
 function appearanceText(info){
  return '出場 '+info.count+'/8レグ · 連続 '+info.consecutive+'レグ'+(info.warnings.length?'　⚠ '+info.warnings.join(' ／ '):'');
 }
@@ -388,7 +554,7 @@ function matchPlayerStats(m,side){
 }
 function matchStatsTable(m,side){
  const tid=side==='home'?m.home_team_id:m.away_team_id,rows=matchPlayerStats(m,side);
- return '<h3>'+name(tid)+'</h3>'+(rows.length?'<div class="live-stat-table"><table><thead><tr><th>選手</th><th>勝</th><th>負</th><th>登録Rt</th><th>平均Rt</th><th>差分</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.w+'</td><td>'+s.l+'</td><td>'+rtText(s.registered)+'</td><td>'+rtCell(s.ratings)+'</td><td>'+rtDiff(rtAvg(s.ratings),s.registered)+'</td></tr>').join('')+'</tbody></table></div>':empty('保存済みの選手データはありません。'));
+ return '<h3>'+name(tid)+'</h3>'+(rows.length?'<div class="live-stat-table"><table><thead><tr><th>選手</th><th>勝</th><th>負</th><th>登録Rt</th><th>平均Rt</th><th>差分</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.w+'</td><td>'+s.l+'</td><td>'+rtText(s.registered)+'</td><td>'+rtCell(s.ratings)+'</td><td>'+rtDiffHTML(rtAvg(s.ratings),s.registered)+'</td></tr>').join('')+'</tbody></table></div>':empty('保存済みの選手データはありません。'));
 }
 function matchStatsPanel(m,showMatch=false){
  const official=finalized(m);
@@ -427,6 +593,7 @@ function matchDetailHTML(m){
  const editing=matchEdit(m)&&m.status==='in_progress',lineupEditing=matchEdit(m)&&['scheduled','in_progress'].includes(m.status),canHome=lineupEditing&&(hasAdmin()||same(session.teamId,m.home_team_id)),canAway=lineupEditing&&(hasAdmin()||same(session.teamId,m.away_team_id));
  const [h,a]=score(m);
  return '<div class="panel"><button id="match-close">‹ 対戦一覧</button><h2>'+name(m.home_team_id)+' vs '+name(m.away_team_id)+'</h2><div class="score"><b>'+h+'</b><span>−</span><b>'+a+'</b></div>'+empty((statusNames[m.status]||m.status)+' / '+(h+a)+' / '+rows.length+' レグ終了')+
+ matchLimitPanel(m)+
  (m.status==='scheduled'&&matchEdit(m)?'<button id="match-start" class="primary">試合開始</button>':'')+
  (m.status==='confirmed'&&hasAdmin()?'<form id="match-reopen" class="admin-form"><label>確定解除の理由</label><input name="reason" required maxlength="500"><button type="submit">管理者：確定を解除</button></form>':'')+'</div>'+matchStatsPanel(m)+
  '<div class="panel"><h2>ゲーム一覧</h2>'+gameLegendHTML(gamePerspective(m))+'<div class="game-grid">'+rows.map(x=>gameTileHTML(m,x,same(x.id,g.id),gamePerspective(m))).join('')+'</div></div>'+
@@ -507,12 +674,12 @@ function render(){
  if(page==='順位表')html='<div class="panel"><h2>順位表</h2>'+tabs()+table()+empty('勝ちレグ1PT＋試合勝利2PT。確定試合のみ集計。')+'</div>';
  if(page==='対戦日程'){const m=groupMatches();html='<h2>対戦カード</h2>'+tabs()+(m.length?matchCards(m):empty('正式な対戦は未登録。以下は保存されていない総当たりのプレビューです。')+matchCards(previewFixtures(),true));}
  if(page==='試合開始')html=matchPage();
- if(page==='個人成績')html='<div class="panel"><h2>個人成績</h2>'+tabs()+personal()+empty('平均Rtは確定済みシングルス・ダブルス（01・クリケット共通）の単純平均です。差分＝平均Rt－登録Rt。旧PPD・MPRは集計しません。')+'</div>'+ongoingStats();
+ if(page==='個人成績')html='<div class="panel"><h2>個人成績</h2>'+tabs()+personalSortHTML()+personal()+empty('平均Rtは確定済みシングルス・ダブルス（01・クリケット共通）の単純平均です。差分＝平均Rt－登録Rt。旧PPD・MPRは集計しません。')+'</div>'+personalHistoryHTML()+limitHistoryHTML()+ongoingStats();
  if(page==='チーム')html=teamEditorHTML()+'<h2>参加チーム</h2>'+tabs()+(groupTeams().length?groupTeams().map(t=>'<div class="panel"><b>'+esc(t.name)+'</b><p class="note">'+esc(t.venue||'ホーム店舗未登録')+'</p><small>所属選手 '+data.players.filter(p=>same(p.team_id,t.id)).length+'名</small></div>').join(''):empty('登録チームはありません。'));
  if(page==='管理')html=adminHTML();
  main.innerHTML=html+'<button id="reload">データを再読み込み</button>';
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.page){if(adminBusy)return;page=b.dataset.page;render();}else if(b.dataset.group!==undefined){group=b.dataset.group;render();}else if(b.id==='reload'){if(!adminBusy&&!auditLoading)load();}else if(b.id==='admin-logout'){signOut();}else if(b.id==='audit-reload'){getAudit();}else if(b.id==='audit-more'){getAudit(true);}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.page){if(adminBusy)return;page=b.dataset.page;historyPlayerId='';render();}else if(b.dataset.group!==undefined){group=b.dataset.group;historyPlayerId='';render();}else if(b.id==='reload'){if(!adminBusy&&!auditLoading)load();}else if(b.id==='admin-logout'){signOut();}else if(b.id==='audit-reload'){getAudit();}else if(b.id==='audit-more'){getAudit(true);}});
 load();
 </script>
 </body>

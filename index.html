@@ -441,10 +441,10 @@ function matchMaintenanceHTML(){
 }
 function maintenanceControls(m){
  if(!hasAdmin())return '';
- const buttons=m.kdl_cancelled?'<button name="action" value="restore" type="submit">取り消しを解除して試合前に戻す</button>':
+ const buttons=m.kdl_cancelled?'<button name="action" value="restore" type="submit">取り消しを解除して復元</button>':
  '<button name="action" value="reset" type="submit" class="danger-button">テスト入力をリセット</button><button name="action" value="cancel" type="submit" class="danger-button">試合を取り消す</button>';
  return '<details class="maintenance-controls"><summary>管理者：試合の取り消し・リセット</summary>'+
- empty(m.kdl_cancelled?'対戦カードを試合前に戻します。以前の入力は復元されません。':'この試合だけが対象です。勝敗・選手入力・Rt・承認・集計を消去します。対戦日程・チーム・選手登録・変更履歴は残ります。取り消し済み試合は再開するまで入力できません。')+
+ empty(m.kdl_cancelled?'取り消し前の試合状態・入力・承認・成績を復元します。旧方式で消去されたデータは復元できません。':'取り消し：入力・成績・承認を保持したまま集計対象外にします。解除すると元の状態に戻ります。テスト入力リセット：この試合の勝敗・選手入力・Rt・承認・集計を消去します。対戦日程・選手登録・変更履歴は残ります。')+
  '<form id="match-maintenance" class="admin-form"><label>操作理由（必須）</label><textarea name="reason" rows="2" required maxlength="500"></textarea><label>確認のため「'+(m.kdl_cancelled?'再開':'実行')+'」と入力</label><input name="confirmation" required autocomplete="off" placeholder="'+(m.kdl_cancelled?'再開':'実行')+'">'+buttons+'</form></details>';
 }
 function matchAdminHTML(){
@@ -604,7 +604,7 @@ function matchStatsTable(m,side){
 }
 function matchStatsPanel(m,showMatch=false){
  const official=finalized(m);
- if(!official&&!matchEdit(m))return '';
+ if(m.kdl_cancelled||!official&&!matchEdit(m))return '';
  return '<section class="panel live-stats"><h2>'+(official?'試合別個人成績':'暫定個人成績')+'</h2>'+
  (showMatch?'<b>'+name(m.home_team_id)+' vs '+name(m.away_team_id)+'</b>':'')+
  empty(official?'この試合の確定済み成績です。':'この試合の保存済みデータです。正式な個人成績・順位表には両チームの承認後に反映します。')+
@@ -614,7 +614,7 @@ function matchStatsPanel(m,showMatch=false){
 }
 function ongoingStats(){
  if(!activeSession())return '';
- return groupMatches().filter(m=>m.status==='in_progress'&&matchEdit(m)).map(m=>matchStatsPanel(m,true)).join('');
+ return groupMatches().filter(m=>!m.kdl_cancelled&&m.status==='in_progress'&&matchEdit(m)).map(m=>matchStatsPanel(m,true)).join('');
 }
 function savedLineup(g,side){
  const rows=Array.isArray(g[side])?g[side]:[];
@@ -653,14 +653,14 @@ function missingMatchRows(m){
  });
 }
 function missingMatchHTML(m){
- if(!matchEdit(m)||m.status==='scheduled')return '';
+ if(m.kdl_cancelled||!matchEdit(m)||m.status==='scheduled')return '';
  const rows=gameRows(m),missing=missingMatchRows(m);
  return '<section class="check-box"><h3>入力漏れチェック</h3>'+
  (!rows.length?empty('ゲーム設定がありません。'):missing.length?'<p class="check-alert">'+missing.length+'レグに未入力・要確認項目があります。</p>'+missing.map(({g,issues})=>'<button class="check-link" type="button" data-check-match="'+esc(m.id)+'" data-check-game="'+esc(g.id)+'"><b>第'+esc(g.position)+'レグ · '+esc(kindNames[g.kind])+' '+esc(g.game)+'</b><small>'+issues.map(esc).join(' ／ ')+'</small></button>').join(''): '<p class="check-ok">✓ 保存済み入力に漏れはありません。</p>')+'</section>';
 }
 const reportOrder=(a,b)=>(Date.parse(b.match_date)||0)-(Date.parse(a.match_date)||0)||Number(b.id)-Number(a.id);
 function adminReportMatches(){
- return hasAdmin()?data.matches.filter(m=>m.status==='in_progress'||finalized(m)).sort(reportOrder):[];
+ return hasAdmin()?data.matches.filter(m=>!m.kdl_cancelled&&(m.status==='in_progress'||finalized(m))).sort(reportOrder):[];
 }
 // 各期の確定順に本人の出場試合を3試合ずつ区切る。
 function sandbagRows(){
@@ -767,8 +767,8 @@ document.addEventListener('submit',e=>{
   const m=selectedMatch(),action=e.submitter?.value,reason=String(d.get('reason')||'').trim();
   if(!m||!reason||reason.length>500||!(m.kdl_cancelled?['restore']:['reset','cancel']).includes(action))return;
   if(String(d.get('confirmation')||'').trim()!==(action==='restore'?'再開':'実行')){alert('確認文字を入力してください。');return;}
-  const label=action==='reset'?'テスト入力をリセット':action==='cancel'?'試合を取り消し':'試合前に戻す';
-  if(confirm((team(m.home_team_id)?.name||'')+' vs '+(team(m.away_team_id)?.name||'')+'\n'+limitDate(m)+'\n\n'+label+'しますか？'+(action==='restore'?'':'\nこの試合の勝敗・選手入力・Rt・承認が消去されます。')))
+  const label=action==='reset'?'テスト入力をリセット':action==='cancel'?'試合を取り消し':'取り消しを解除して復元';
+  if(confirm((team(m.home_team_id)?.name||'')+' vs '+(team(m.away_team_id)?.name||'')+'\n'+limitDate(m)+'\n\n'+label+'しますか？'+(action==='reset'?'\nこの試合の勝敗・選手入力・Rt・承認が消去されます。':action==='cancel'?'\n入力・成績・承認を保持したまま集計対象外にします。':'\n取り消し前の状態・成績を復元します。')))
    matchAction(action,{reason},f);
  }else if(f.id==='match-create'){
   const date=d.get('date');
